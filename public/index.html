@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>YesPlayMusic Remote</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <a href="#playing" id="home-link" class="brand">YesPlayMusic <span>Remote</span></a>
+    <details class="connect"><summary>连接其他设备</summary><div><img src="/connection.png" alt="控制面板访问地址二维码" width="160" height="160"><code id="address"></code></div></details>
+  </header>
+  <main>
+    <section id="login-panel" class="login panel" hidden>
+      <h1>连接播放端</h1>
+      <form id="login">
+        <label for="key">启用密钥</label>
+        <input id="key" type="password" maxlength="256" required>
+        <button type="submit" class="primary">授权此浏览器</button>
+      </form>
+    </section>
+    <div id="console" hidden>
+      <nav class="view-nav" aria-label="控制面板">
+        <button type="button" data-view="playing" aria-current="page">播放</button>
+        <button type="button" data-view="search">搜索</button>
+        <button type="button" data-view="playlists">歌单</button>
+        <button type="button" data-view="daily">每日推荐</button>
+      </nav>
+      <div id="playing-view">
+      <section class="panel player" aria-labelledby="track">
+        <p class="status"><span id="web-status">正在连接控制服务</span><span id="player-status"></span></p>
+        <h1 id="track" tabindex="-1">没有播放曲目</h1><p id="artist" class="muted"></p>
+        <label for="progress">播放进度</label>
+        <input id="progress" type="range" min="0" max="1" step="1" value="0" disabled>
+        <output id="time" for="progress">0:00 / 0:00</output>
+        <div class="player-actions">
+          <button type="button" data-action="previous">上一首</button>
+          <button id="toggle" type="button" class="primary" data-action="play">播放</button>
+          <button type="button" data-action="next">下一首</button>
+        </div>
+        <div class="volume">
+          <button id="mute" type="button">静音</button>
+          <label for="volume">音量</label><input id="volume" type="range" min="0" max="100" value="0">
+          <output id="volume-value" for="volume">0%</output>
+        </div>
+      </section>
+        <section class="panel" aria-labelledby="queue-heading">
+          <div class="section-heading"><h2 id="queue-heading">播放队列</h2><button id="clear" type="button">清空队列</button></div>
+          <ul id="queue" class="list"></ul><p id="queue-empty" class="muted">暂无曲目</p>
+        </section>
+      </div>
+      <section id="search-view" class="panel" aria-labelledby="search-heading" hidden>
+        <h1 id="search-heading" class="view-title" tabindex="-1">歌曲搜索</h1><p class="muted" id="source"></p>
+        <form id="search"><label class="sr-only" for="query">歌曲名或歌手</label><input id="query" type="search" placeholder="歌曲名或歌手" maxlength="200" required><button type="submit">搜索</button></form>
+        <ul id="results" class="list"></ul><button id="more" hidden>更多结果</button>
+      </section>
+      <section id="playlists-view" class="panel playlists" aria-labelledby="playlists-heading" hidden>
+        <div class="section-heading"><h1 id="playlists-heading" class="view-title" tabindex="-1">我的歌单</h1><button id="refresh-playlists" type="button">刷新歌单</button></div>
+        <div class="platform-nav" role="group" aria-label="歌单平台">
+          <button type="button" data-platform="native" aria-pressed="true">当前音乐源</button>
+          <button type="button" data-platform="qq" aria-pressed="false">QQ 音乐</button>
+        </div>
+        <div id="native-catalog">
+          <p id="playlist-account" class="playlist-account" hidden></p>
+          <p class="muted" id="playlist-status" role="status">等待播放器连接</p>
+          <ul id="playlists" class="list playlist-grid"></ul>
+        </div>
+        <div id="qq-catalog" hidden>
+          <p id="qq-playlist-account" class="playlist-account" hidden></p>
+          <p class="muted" id="qq-playlist-status" role="status">等待播放器连接</p>
+          <ul id="qq-playlists" class="list playlist-grid"></ul>
+        </div>
+      </section>
+      <section id="playlist-detail" class="panel" aria-labelledby="playlist-detail-name" hidden>
+        <button id="close-playlist" class="back" type="button">← 返回歌单</button>
+        <h1 id="playlist-detail-name" class="view-title" tabindex="-1">歌单曲目</h1>
+        <p class="muted" id="playlist-detail-status" role="status"></p>
+        <ul id="playlist-tracks" class="list"></ul>
+        <button id="more-playlist-tracks" type="button" hidden>加载更多曲目</button>
+      </section>
+      <section id="daily-view" class="panel" aria-labelledby="daily-heading" hidden>
+        <div class="section-heading"><h1 id="daily-heading" class="view-title" tabindex="-1">每日推荐</h1><button id="refresh-daily" type="button">刷新</button></div>
+        <div class="platform-nav" role="group" aria-label="每日推荐平台">
+          <button type="button" data-daily-platform="netease" aria-pressed="false">网易云音乐</button>
+          <button type="button" data-daily-platform="qq" aria-pressed="false">QQ 音乐</button>
+        </div>
+        <p id="daily-account" class="playlist-account" hidden></p>
+        <p id="daily-status" class="muted" role="status">等待播放器连接</p>
+        <ul id="daily-tracks" class="list track-list"></ul>
+      </section>
+      <aside id="mini-player" class="mini-player" aria-label="播放控制" hidden>
+        <div class="mini-track"><small id="mini-status"></small><strong id="mini-track"></strong></div>
+        <div class="mini-actions">
+          <button type="button" data-action="previous">上一首</button>
+          <button id="mini-toggle" type="button" class="primary" data-action="play">播放</button>
+          <button type="button" data-action="next">下一首</button>
+        </div>
+      </aside>
+    </div>
+    <p id="message" role="status" aria-live="polite">正在连接控制服务</p>
+  </main>
+</body>
+</html>

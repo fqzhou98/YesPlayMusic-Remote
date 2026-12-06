@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YesPlayMusic MCP 联调</title>
+<h1>MCP 联调</h1>
+<label>原型访问密钥 <input id="key" type="password" autocomplete="off"></label>
+<p>
+  <button data-action="">读取状态</button>
+  <button data-action="pause">暂停</button>
+  <button data-action="play">播放</button>
+  <button data-action="next">下一首</button>
+</p>
+<pre id="result" aria-live="polite"></pre>
+<script>
+  const key = document.querySelector('#key');
+  const result = document.querySelector('#result');
+  const buttons = [...document.querySelectorAll('[data-action]')];
+  for (const button of buttons) {
+    button.onclick = async () => {
+      const action = button.dataset.action;
+      buttons.forEach((item) => { item.disabled = true; });
+      try {
+        const response = await fetch('/api/playback' + (action ? '/' + action : ''), {
+          method: action ? 'POST' : 'GET',
+          headers: { 'X-Prototype-Key': key.value },
+        });
+        result.textContent = response.status + '\n' + JSON.stringify(await response.json(), null, 2);
+      } catch {
+        result.textContent = '控制服务无法访问';
+      } finally {
+        buttons.forEach((item) => { item.disabled = false; });
+      }
+    };
+  }
+</script>
+</html>
