@@ -46,9 +46,11 @@ async function start() {
   playback.start();
 
   let stopping = false;
+  let parentMonitor;
   async function stop() {
     if (stopping) return;
     stopping = true;
+    clearInterval(parentMonitor);
     app.closeStreams();
     server.close();
     try {
@@ -61,6 +63,17 @@ async function start() {
   }
   process.once('SIGINT', () => { void stop(); });
   process.once('SIGTERM', () => { void stop(); });
+  if (process.env.YPM_REMOTE_MONITOR_PARENT === '1') {
+    const launcherPid = process.ppid;
+    parentMonitor = setInterval(() => {
+      try { process.kill(launcherPid, 0); } catch (error) {
+        if (error.code !== 'ESRCH') return;
+        log('service_launcher_exited');
+        void stop();
+      }
+    }, 500);
+    parentMonitor.unref();
+  }
 }
 
 start().catch(() => {

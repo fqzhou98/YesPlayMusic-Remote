@@ -24,3 +24,39 @@ jobs:
             [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
             if ($errors.Count) { throw ($errors | Out-String) }
           }
+      - name: Check local HTTPS certificate
+        shell: pwsh
+        run: |
+          $env:YPM_CERT_TEST_DIR = Join-Path $env:RUNNER_TEMP ('ypm-tls-' + [guid]::NewGuid())
+          ./scripts/windows/new-local-certificate.ps1 -Address '192.168.1.20' -OutputDirectory $env:YPM_CERT_TEST_DIR
+          @'
+          import assert from 'node:assert/strict';
+          import { join } from 'node:path';
+          import { validateConfig } from './src/config.js';
+          const dir = process.env.YPM_CERT_TEST_DIR;
+          const config = {
+            origin: 'https://192.168.1.20:3888',
+            bindHost: '192.168.1.20',
+            mcpPort: 18888,
+            certFile: join(dir, 'server-chain.pem'),
+            keyFile: join(dir, 'server-key.pem'),
+          };
+          assert.equal(validateConfig(config).port, 3888);
+          assert.throws(() => validateConfig({
+            ...config,
+            origin: 'https://192.168.1.21:3888',
+            bindHost: '192.168.1.21',
+          }), /不匹配/u);
+          '@ | node --input-type=module
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check background launcher exit status
+        shell: pwsh
+        run: |
+          $probe = Join-Path $env:RUNNER_TEMP 'ypm-launcher-exit-probe.js'
+          Set-Content -LiteralPath $probe -Encoding ascii -Value "process.exit(process.env.YPM_REMOTE_MONITOR_PARENT === '1' ? 23 : 1);"
+          $launcher = (Resolve-Path 'scripts/windows/launch-hidden.js').Path
+          $hostExe = Join-Path $env:WINDIR 'System32/cscript.exe'
+          $PSNativeCommandUseErrorActionPreference = $false
+          & $hostExe '//B' '//Nologo' '//E:JScript' $launcher (Get-Command node.exe).Source $probe
+          if ($LASTEXITCODE -ne 23) { throw "Launcher returned $LASTEXITCODE instead of the child exit code" }
+          exit 0
