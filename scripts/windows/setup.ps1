@@ -5,16 +5,15 @@ param(
     [string]$Certificate,
     [string]$PrivateKey,
     [ValidateRange(1, 65535)][int]$McpPort = 18888,
+    [string]$PlayerExecutable,
     [switch]$UpdateMcpToken
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $node = Join-Path $root 'runtime/node.exe'
 if (!(Test-Path -LiteralPath $node -PathType Leaf)) { $node = (Get-Command node.exe).Source }
-$main = Join-Path $root 'src/main.js'
 $config = Join-Path $root 'src/config.js'
 $data = Join-Path $env:LOCALAPPDATA 'YesPlayMusic-Remote'
-$account = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 if (!$BindAddress) {
     Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress | Out-Host
     $BindAddress = Read-Host '选定局域网网卡的 IPv4 地址'
@@ -46,15 +45,5 @@ try {
     Remove-Item Env:YPM_ADMIN_KEY, Env:YPM_ADMIN_MCP_TOKEN, Env:YPM_REMOTE_DATA_DIR -ErrorAction SilentlyContinue
 }
 
-$taskName = 'YesPlayMusic-Remote'
-$existing = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
-if ($existing -and $existing.State -eq 'Running') { Stop-ScheduledTask -InputObject $existing }
-$taskAction = New-ScheduledTaskAction -Execute $node -Argument ('"{0}"' -f $main) -WorkingDirectory $root
-$trigger = New-ScheduledTaskTrigger -AtLogOn -User $account
-$principal = New-ScheduledTaskPrincipal -UserId $account -LogonType Interactive -RunLevel Limited
-$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) `
-    -RestartCount 3 -RestartInterval ([TimeSpan]::FromMinutes(1)) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName $taskName -Action $taskAction -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
-Start-ScheduledTask -TaskName $taskName
-Write-Host "已登记并启动登录任务。诊断日志位于 $data\service.log"
+& (Join-Path $PSScriptRoot 'startup.ps1') -PlayerExecutable $PlayerExecutable
 Write-Host '如需跨设备访问，请在管理员 PowerShell 中运行 firewall.ps1。'

@@ -3,8 +3,13 @@ param([switch]$PurgeData)
 $ErrorActionPreference = 'Stop'
 $task = Get-ScheduledTask -TaskName 'YesPlayMusic-Remote' -ErrorAction SilentlyContinue
 if ($task -and $PSCmdlet.ShouldProcess($task.TaskName, '移除登录任务')) {
+    Disable-ScheduledTask -InputObject $task | Out-Null
     if ($task.State -eq 'Running') { Stop-ScheduledTask -InputObject $task }
     Unregister-ScheduledTask -InputObject $task -Confirm:$false
+}
+$playerTask = Get-ScheduledTask -TaskName 'YesPlayMusic-Remote-Player' -TaskPath '\' -ErrorAction SilentlyContinue
+if ($playerTask -and $PSCmdlet.ShouldProcess($playerTask.TaskName, '移除播放器登录任务')) {
+    Unregister-ScheduledTask -InputObject $playerTask -Confirm:$false
 }
 if ($PurgeData) {
     if ([string]::IsNullOrWhiteSpace($env:LOCALAPPDATA)) { throw 'LOCALAPPDATA 未设置。' }
